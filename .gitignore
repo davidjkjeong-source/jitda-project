@@ -3,3 +3,10 @@ node_modules/
 .data/
 npm-debug.log*
 .playwright-mcp/
+.env.*
+!.env.example
+*.sqlite*
+*.key
+client_secret*.json
+credentials.json
+token.json

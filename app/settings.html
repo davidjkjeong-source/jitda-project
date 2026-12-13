@@ -1,0 +1,33 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>전사 설정 | 배움기록</title>
+<style>*{box-sizing:border-box}body{background:#f3f6f9;color:#203446;font:15px/1.65 "Malgun Gothic",sans-serif;margin:0;padding:6vh 18px}main{max-width:510px;margin:auto}section{background:white;border:1px solid #dae4ed;border-radius:18px;padding:28px;margin-top:18px}a{color:#315f88}h1{font-size:23px;margin:0}p{color:#576d80;font-size:14px}small{float:right;background:#eaf3fa;padding:4px 10px;border-radius:14px;color:#315f88}input,button{font:inherit;border-radius:9px;padding:12px;border:1px solid #cbd9e4}input{width:100%;margin:6px 0 12px}button{background:#315f88;color:white;cursor:pointer;width:100%}#remove{background:white;color:#964244;margin-top:10px}#msg{color:#176354;font-weight:bold}label{font-weight:bold}</style></head>
+<main><a href="/">← 배움기록으로 돌아가기</a><h1 style="margin-top:20px">녹음 전사 설정</h1>
+<p>두 서비스의 키는 이 PC에 각각 암호화해 저장하며 Drive 백업에서 제외합니다. 저장 시 형식만 확인합니다. 전사할 때 선택한 서비스에만 음성이 전송되며 비용이 발생할 수 있습니다.</p>
+<div id="cards"></div></main>
+<script>
+for(const [name,status,url,api] of [
+ ['Google Gemini','GEM_STATUS','https://aistudio.google.com/apikey','gemini'],
+ ['OpenAI','KEY_STATUS','https://platform.openai.com/api-keys','audio']
+]){
+ const card=document.createElement('section')
+ card.innerHTML=`<small>${status}</small><h1>${name}</h1><p><a href="${url}" target="_blank" rel="noopener noreferrer">${name} API 키 발급 및 관리 ↗</a></p>
+ <label for="${api}">${name} API 키</label><input type="password" id="${api}" placeholder="API 키 전체 붙여넣기" autocomplete="off" spellcheck="false" maxlength="503">
+ <button>${name} 키 등록</button><button style="background:white;color:#964244;margin-top:10px" hidden>저장한 키 삭제</button><div role="status" style="color:#176354;margin-top:8px"></div>`
+ document.getElementById('cards').append(card)
+ const [save,del]=card.querySelectorAll('button'),input=card.querySelector('input'),msg=card.querySelector('div')
+ del.hidden=status!=='등록됨'
+ async function update(remove){
+ if(remove&&!confirm(name+' 키를 이 PC에서 삭제할까요?'))return
+ const key=input.value.trim();input.value='';save.disabled=del.disabled=true
+ try{
+ const r=await fetch('/api/'+api+'-key',{method:remove?'DELETE':'POST',headers:{'Content-Type':'application/json'},body:remove?undefined:JSON.stringify({key})})
+ if(r.status===401)return location.replace('/?setup=audio')
+ const data=await r.json()
+ if(!r.ok)throw Error(data.error)
+ if(remove)return location.reload()
+ card.querySelector('small').textContent='등록됨';del.hidden=false
+ msg.textContent='등록했습니다. 새 기록 작성에서 '+name+'을 선택하세요.'
+ }catch(e){msg.textContent=e.message}finally{save.disabled=del.disabled=false}
+ }
+ save.onclick=()=>update(false);del.onclick=()=>update(true)
+}
+</script></html>

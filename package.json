@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file=.env server.js",
-    "dev": "node --env-file=.env server.js"
+    "start": "node app/server.cjs",
+    "dev": "node app/server.cjs",
+    "legacy:start": "node --env-file=.env server.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

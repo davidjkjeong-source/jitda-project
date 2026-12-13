@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>배움기록 로그인 | 배움기록</title>
+  
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f3f6f9;color:#1b2c3b;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif;display:grid;place-items:center;padding:22px}.login-shell{width:min(430px,100%)}.brand{display:flex;align-items:center;gap:12px;margin:0 0 22px 5px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e7f0f7;color:#315f88}.brand-mark svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.brand strong{font-size:19px;letter-spacing:-.04em}.brand small{display:block;font-size:10px;color:#788899;letter-spacing:.1em;margin-top:2px}.card{background:white;border:1px solid #e2e8ee;border-radius:15px;padding:31px;box-shadow:0 14px 40px #24394b0d}.eyebrow{font-size:10px;color:#315f88;font-weight:750;letter-spacing:.14em;margin:0 0 7px}.card h1{font-size:24px;letter-spacing:-.04em;margin:0}.intro{font-size:13px;color:#728194;margin:8px 0 25px}.field{display:grid;gap:7px;margin:15px 0}.field label{font-size:12px;font-weight:700;color:#435568}.field input{height:46px;border:1px solid #dce4eb;border-radius:8px;padding:0 12px;font-size:14px;outline:none}.field input:focus{border-color:#7597b1;box-shadow:0 0 0 3px #315f881a}.submit{width:100%;height:46px;margin-top:7px;border:0;border-radius:8px;background:#315f88;color:white;font-weight:700;font-size:14px}.submit:hover{background:#274f73}.submit:disabled{opacity:.65;cursor:wait}.error{min-height:20px;color:#b54e48;font-size:12px;margin:10px 0 0}.first-login{padding:12px 13px;background:#f8f5ec;color:#776543;border-radius:8px;font-size:11px;line-height:1.65;margin-top:16px}.privacy{font-size:11px;color:#8693a0;text-align:center;margin:18px 4px 0;line-height:1.6}@media(max-width:480px){.card{padding:25px 21px}}
+  [hidden]{display:none!important}button{font:inherit;cursor:pointer}.roles{display:flex;background:#edf2f6;padding:4px;border-radius:12px;margin-bottom:25px}.roles button{flex:1;border:0;background:transparent;border-radius:9px;padding:12px 3px;font-size:13px;font-weight:700;color:#546878;word-break:keep-all}.roles [aria-pressed=true]{background:white;color:#24567e;box-shadow:0 2px 6px #1736531a}#apply{background:none;border:0;border-top:1px solid #e3eaf0;width:100%;padding:18px 0 0;font-size:14px;font-weight:700;color:#24567e}#school{display:grid;grid-template-columns:1fr 1fr;gap:12px}#school .field{margin:0}.field,.field input,.login-shell{min-width:0;width:100%}.login-shell{max-width:452px}.intro{line-height:1.6}.field input:read-only{background:#f4f7fa;color:#556777}.error{line-height:1.6;margin-bottom:8px}
+</style>
+</head>
+<body>
+  <main class="login-shell">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h6M9 11h6"/></svg></span><span><strong>배움기록</strong><small>TEACHER'S NOTE</small></span></div>
+        <section class="card">
+      <div class="roles" aria-label="로그인 유형">
+        <button id="admin" aria-pressed="true">관리자 페이지 로그인</button>
+        <button id="teacher" aria-pressed="false">사용자 페이지 로그인</button>
+      </div>
+      <h1 id="heading">관리자 로그인</h1>
+      <p class="intro" id="intro">관리자 계정으로 로그인해 주세요.</p>
+      <form id="login-form">
+        <div class="field"><label for="username">아이디</label><input id="username" name="username" autocomplete="username" required maxlength="40" value="admin" readonly></div>
+        <div id="school" hidden>
+          <div class="field"><label for="grade">담당 학년</label><input type="number" name="grade" id="grade" min="1" max="12" required disabled></div>
+          <div class="field"><label for="room">반</label><input type="number" name="room" id="room" min="1" max="99" required disabled></div>
+        </div>
+        <div class="field"><label for="password">비밀번호</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required autofocus></div>
+        <div class="field" id="repeat-field" hidden><label for="repeat">비밀번호 확인</label><input id="repeat" type="password" required autocomplete="new-password" disabled></div>
+        <button class="submit" id="submit" type="submit">로그인</button>
+        <p class="error" id="error" role="alert"></p>
+      </form>
+      <button id="apply">사용자 등록 신청</button>
+    </section>
+    <p class="privacy">사용 후 로그아웃해 주세요. 한 시간 동안 활동이 없으면 자동으로 로그아웃됩니다.</p>
+  </main>
+  <script>
+    const el=id=>document.getElementById(id),form=el('login-form'),button=el('submit'),message=el('error')
+    let mode='admin'
+    function select(next){
+      mode=next
+      const admin=mode==='admin',apply=mode==='apply'
+      el('admin').setAttribute('aria-pressed',admin)
+      el('teacher').setAttribute('aria-pressed',!admin)
+      el('heading').textContent=apply?'사용자 등록 신청':admin?'관리자 로그인':'사용자 로그인'
+      el('intro').textContent=apply?'아이디는 2~40자, 비밀번호는 12~256자로 입력하세요. 관리자 승인 후 신청한 비밀번호로 로그인할 수 있습니다.':admin?'관리자 계정으로 로그인해 주세요.':'승인된 사용자 계정으로 로그인해 주세요.'
+      el('username').readOnly=admin
+      el('username').value=admin?'admin':''
+      el('password').autocomplete=apply?'new-password':'current-password'
+      el('password').minLength=apply?12:1
+      el('password').value=el('repeat').value=el('grade').value=el('room').value=''
+      el('school').hidden=el('repeat-field').hidden=!apply
+      for(const id of ['repeat','grade','room'])el(id).disabled=!apply
+      el('apply').textContent=apply?'사용자 로그인으로 돌아가기':'사용자 등록 신청'
+      button.textContent=apply?'등록 신청하기':'로그인'
+      message.textContent='';message.style.color=''
+      el(admin?'password':'username').focus()
+    }
+    el('admin').onclick=()=>select('admin')
+    el('teacher').onclick=()=>select('teacher')
+    el('apply').onclick=()=>select(mode==='apply'?'teacher':'apply')
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      const apply=mode==='apply',data={...Object.fromEntries(new FormData(form)),role:mode}
+      message.textContent='';message.style.color=''
+      if(apply&&data.password!==el('repeat').value){message.textContent='비밀번호가 일치하지 않습니다.';return}
+      const busy=value=>document.querySelectorAll('button').forEach(b=>b.disabled=value)
+      busy(true)
+      try{
+        const response=await fetch(apply?'/api/signup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+        const result=await response.json()
+        if(!response.ok)throw new Error(result.error||'요청을 처리할 수 없습니다.')
+        if(apply){
+          select('teacher');el('username').value=data.username;message.style.color='#146754'
+          message.textContent='신청이 접수되었습니다. 관리자 승인 후 로그인해 주세요.'
+        }else location.replace(location.search==='?setup=audio'?'/settings':result.redirect)
+      }catch(err){message.textContent=err.message}finally{busy(false)}
+    }
+  </script>
+</body></html>
