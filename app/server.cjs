@@ -3,9 +3,12 @@ process.chdir(__dirname)
 const dir=process.env.TEST_DIR||'.data',port=Number(process.env.PORT||3152),localOrigin=`http://127.0.0.1:${port}`,configuredOrigin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:null,url=configuredOrigin||localOrigin,host=new URL(url).host,bindHost=process.env.BIND_HOST||'127.0.0.1'
 function requestOrigin(req){
  const requestHost=String(req.headers.host||'').toLowerCase()
- if(configuredOrigin)return requestHost===new URL(configuredOrigin).host?configuredOrigin:null
+ const forwardedHost=String(req.headers['x-forwarded-host']||'').split(',')[0].trim().toLowerCase()
+ const forwardedProto=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim().toLowerCase()
+ if(configuredOrigin)return requestHost===new URL(configuredOrigin).host||forwardedHost===new URL(configuredOrigin).host?configuredOrigin:null
+ if(forwardedProto==='https'&&/^[a-z0-9.-]+\.jitda\.io(?::\d+)?$/.test(forwardedHost))return `https://${forwardedHost}`
  if(requestHost===`127.0.0.1:${port}`||requestHost===`localhost:${port}`)return `http://${requestHost}`
- const protocol=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim().toLowerCase()
+ const protocol=forwardedProto||String(req.headers['x-forwarded-proto']||'').trim().toLowerCase()
  if(protocol==='https'&&/^[a-z0-9.-]+\.jitda\.io(?::\d+)?$/.test(requestHost))return `https://${requestHost}`
  return null
 }
