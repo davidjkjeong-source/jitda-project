@@ -9,13 +9,15 @@
  if(m==='GET')return send(result())
  check(m==='POST'&&Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=200,'등록 인원을 확인하세요.')
  check(b.revision===(d.directoryRevision||0),'다른 화면에서 명단이 변경됐습니다. 새로고침 후 확인하세요.')
- const map=new Map(directory.map(x=>[x.no,x])),seen=new Set()
- for(const entry of b.rows){
- const no=Number(entry.no),name=clean(entry.name),gender=clean(entry.gender),sid=clean(entry.no)
- check(/^\d{1,8}$/.test(sid)&&Number.isInteger(no)&&no>=1&&no<=99999999&&!seen.has(no),'중복되거나 잘못된 학번입니다.')
- check(name&&name.length<=60&&sid&&sid.length<=40&&!/[\r\n\t]/.test(name+sid)&&['남','여','기타','미기록'].includes(gender),'이름, 성별, 학번을 확인하세요.')
- seen.add(no)
- map.set(no,{no,name,gender,sid})
+  const map=new Map(directory.map(x=>[x.no,x])),seen=new Set()
+  for(const entry of b.rows){
+  const no=Number(entry.no),name=clean(entry.name),gender=clean(entry.gender),sid=clean(entry.no)
+  const previous=map.get(no),movement=clean(entry.movement)||previous?.movement||'재학'
+  check(/^\d{1,8}$/.test(sid)&&Number.isInteger(no)&&no>=1&&no<=99999999&&!seen.has(no),'중복되거나 잘못된 학번입니다.')
+  check(name&&name.length<=60&&sid&&sid.length<=40&&!/[\r\n\t]/.test(name+sid)&&['남','여','기타','미기록'].includes(gender),'이름, 성별, 학번을 확인하세요.')
+  check(['재학','전입','전출'].includes(movement),'재적 상태를 선택하세요.')
+  seen.add(no)
+  map.set(no,{no,name,gender,sid,movement})
  }
  const next=[...map.values()].sort((x,y)=>x.no-y.no)
  check(new Set(next.map(x=>x.sid.toLowerCase())).size===next.length,'이미 등록된 학번입니다.')

@@ -63,7 +63,7 @@ button.archive-line:hover,button.archive-line:focus-visible{background:#eef6fc;o
 @media(max-width:900px){.st-layout{grid-template-columns:1fr}.st-side.panel{min-width:0}#st-list{display:flex;max-height:132px;flex-wrap:wrap}#st-list button{padding:9px}.st-entry{grid-template-columns:1fr auto;gap:5px}.st-entry strong{grid-row:2;grid-column:1/-1}#st-body{min-width:0}}
 @media(max-width:720px){.nav button[data-view=students]{font-size:0}.nav button[data-view=students]::after{content:'학생별';font-size:9px}.nav button{padding-inline:0}.nav{gap:0}}
 @media(min-width:721px){.sidebar{overflow-y:auto}}
-.rg-box{margin-bottom:16px;font-size:13px}.rg-box [hidden]{display:none!important}.rg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px}.rg-box p{font-size:12px;line-height:1.65;color:#5c7186}.rg-box input,.rg-box select{min-width:0;width:100%;font:inherit;color:#223e58;background:white;border:1px solid #cfdae5;border-radius:7px;padding:10px}.rg-box label{font-size:12px;font-weight:600}.rg-box label input,.rg-box label select{margin-top:6px;font-size:13px;font-weight:400}.rg-box .rg-drop{display:block;background:#f5f9fc;padding:16px;border:1px dashed #9cb6cb;border-radius:10px}.rg-box .rg-drop input{border:none;background:none;padding:6px 0}.rg-box .rg-note{background:#f4f8fb;border-radius:8px;padding:10px 12px;margin-bottom:0}.rg-box .archive-switch{font-size:13px}.rg-row{display:grid;grid-template-columns:minmax(90px,1fr) 1.5fr 1fr 76px;gap:12px;align-items:end;padding:11px 3px;border-bottom:1px solid var(--line)}.rg-row span{overflow-wrap:anywhere}.rg-row .text-link{align-self:center}.rg-row.rg-existing{background:#fff8ea}.rg-row.rg-existing label:first-child{color:#865313}.rg-row.rg-read{align-items:center}.rg-labels{background:#f5f8fb;color:#516980;font-size:12px}.rg-box #rg-search{width:min(100%,250px)}#rg-count,#rg-status{font-size:12px;color:#286a64}#rg-status.bad{color:#ab3838}#rg-preview,#rg-list{max-height:460px;overflow:auto}#rg-form{margin-top:18px}#rg-preview:empty:after{content:'파일을 선택하면 등록할 학생 정보가 여기에 표시됩니다.';color:#6b7c8e;display:block;padding:18px 0}
+.rg-box{margin-bottom:16px;font-size:13px}.rg-box [hidden]{display:none!important}.rg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px}.rg-box p{font-size:12px;line-height:1.65;color:#5c7186}.rg-box input,.rg-box select{min-width:0;width:100%;font:inherit;color:#223e58;background:white;border:1px solid #cfdae5;border-radius:7px;padding:10px}.rg-box label{display:block;font-size:12px;font-weight:600}.rg-box label input,.rg-box label select{margin-top:6px;font-size:13px;font-weight:400}.rg-box .rg-drop{display:block;background:#f5f9fc;padding:16px;border:1px dashed #9cb6cb;border-radius:10px}.rg-box .rg-drop input{border:none;background:none;padding:6px 0}.rg-box .rg-note{background:#f4f8fb;border-radius:8px;padding:10px 12px;margin-bottom:0}.rg-box .archive-switch{font-size:13px}.rg-row{display:grid;grid-template-columns:minmax(80px,.9fr) 1.4fr .9fr 112px 76px;gap:10px;align-items:end;padding:11px 3px;border-bottom:1px solid var(--line)}.rg-row span{overflow-wrap:anywhere}.rg-row .text-link{align-self:center}.rg-row.rg-existing{background:#fff8ea}.rg-row.rg-existing label:first-child{color:#865313}.rg-row.rg-read{align-items:center}.rg-labels{background:#f5f8fb;color:#516980;font-size:12px}.rg-box #rg-search{width:min(100%,250px)}#rg-count,#rg-status{font-size:12px;color:#286a64}#rg-status.bad{color:#ab3838}#rg-preview,#rg-list{max-height:460px;overflow:auto}#rg-form{margin-top:18px}#rg-preview:empty:after{content:'파일을 선택하면 등록할 학생 정보가 여기에 표시됩니다.';color:#6b7c8e;display:block;padding:18px 0}.rg-movement{display:inline-flex;padding:4px 9px;border-radius:999px;background:#eaf2f8;color:#456d8c;font-size:11px;font-weight:700;white-space:nowrap}.rg-movement.in{background:#e8f5ed;color:#397452}.rg-movement.out{background:#fbefec;color:#a4544d}.rg-movement.active{background:#f1f4f7;color:#627386}
 @media(max-width:900px){.rg-row{grid-template-columns:1fr 1fr;gap:8px}.rg-labels{display:none}.rg-read span:before{content:attr(data-label) ' ';color:#667e95;font-size:11px}.rg-row .text-link{justify-self:start}.rg-box.panel{padding:13px}.rg-box .archive-switch button{padding:7px 9px}}
 @media(max-width:720px){.nav button[data-view=register]{font-size:0}.nav button[data-view=register]::after{content:'등록';font-size:9px}.nav button{white-space:nowrap;min-width:0;letter-spacing:-.05em}.sidebar{padding-inline:3px}}
 @media(min-width:721px){.sidebar .nav button{min-height:40px;padding-block:9px}}
@@ -202,7 +202,7 @@ button.archive-line:hover,button.archive-line:focus-visible{background:#eef6fc;o
 </form></dialog></section>
 <!--ADMIN-END-->
 <section id="view-register" class="view">
-<div class="page-head"><div><p class="eyebrow">CLASS ROSTER</p><h1>학생 등록</h1><p class="subhead">학번으로 학생별 기록과 평가 자료를 연결합니다.</p></div><span class="pill">관리자 전용</span></div>
+<div class="page-head"><div><p class="eyebrow">CLASS ROSTER</p><h1>학생 등록</h1><p class="subhead">학번으로 학생별 기록과 평가 자료를 연결하고 재적 상태를 표시합니다.</p></div><span class="pill">관리자 전용</span></div>
 <section class="panel rg-box">
 <div class="rg-head"><div class="archive-switch"><button type="button" id="rg-direct" aria-pressed="true">직접 등록</button><button type="button" id="rg-import" aria-pressed="false">파일 일괄 등록</button></div><button type="button" class="text-link" id="rg-template">↓ CSV 양식 다운로드</button></div>
 <div id="rg-upload" hidden>
@@ -214,7 +214,7 @@ button.archive-line:hover,button.archive-line:focus-visible{background:#eef6fc;o
 <div id="rg-preview"></div>
 <p>학번은 반에서 사용하는 번호입니다. 01과 1은 같은 학생으로 연결됩니다.</p>
 <div class="rg-head"><div id="rg-status" role="status"></div><div><button type="button" class="btn" id="rg-clear">입력 취소</button> <button class="btn primary" id="rg-submit">등록하기</button></div></div></form>
-<p class="rg-note">명단 파일은 브라우저에서 읽고 원본은 저장하지 않습니다. 등록한 정보는 암호화 저장되며 연결된 Drive 백업에 포함됩니다.</p>
+<p class="rg-note">명단 파일은 브라우저에서 읽고 원본은 저장하지 않습니다. 재적 상태는 재학·전입·전출로 표시하며, 상태를 바꾸어도 기존 기록과 평가 자료는 보존됩니다. 등록한 정보는 암호화 저장되며 연결된 Drive 백업에 포함됩니다.</p>
 </section>
 <section class="panel rg-box"><div class="rg-head"><h2 class="panel-title">학생 명단 <span id="rg-count"></span></h2><input type="search" id="rg-search" aria-label="등록 학생 검색" placeholder="학번, 이름 검색"></div>
 <div id="rg-list"></div></section></section>
@@ -1056,7 +1056,7 @@ const registration=(()=>{
  }
  function parse(matrix){
  const rows=matrix.filter(r=>r.some(Boolean))
- const key=v=>({번호:'no',반번호:'no',출석번호:'no',학생번호:'no',순번:'no',이름:'name',성명:'name',학생명:'name',성별:'gender',남녀:'gender',학번:'sid',학생학번:'sid',학적번호:'sid',학생ID:'sid'})[v.replace(/[\s*]/g,'')]
+  const key=v=>({번호:'no',반번호:'no',출석번호:'no',학생번호:'no',순번:'no',이름:'name',성명:'name',학생명:'name',성별:'gender',남녀:'gender',학번:'sid',학생학번:'sid',학적번호:'sid',학생ID:'sid',재적상태:'movement',학생상태:'movement',학적상태:'movement',전입전출:'movement',학적구분:'movement',변동사항:'movement'})[v.replace(/[\s*]/g,'')]
  const at=rows.findIndex(r=>r.map(key).includes('name')&&r.map(key).some(x=>x==='sid'||x==='no'))
  let order=at<0?[]:rows[at].map(key)
  const out=[]
@@ -1064,7 +1064,7 @@ const registration=(()=>{
  if(r.map(key).includes('name')&&r.map(key).some(x=>x==='sid'||x==='no'))continue
  if(r.length<2)continue
  const keys=at>=0?order:r.length===4?[...fields,'sid']:fields
- const x={no:'',name:'',gender:'',sid:''}
+  const x={no:'',name:'',gender:'',sid:'',movement:'재학'}
  keys.forEach((k,i)=>{if(k)x[k]=(r[i]||'').trim()})
   x.gender=sex(x.gender)
  x.no=x.no.replace(/번$/,'');x.sid=x.sid.replace(/번$/,'')
@@ -1075,10 +1075,11 @@ const registration=(()=>{
  if(!out.length||out.length>200)throw Error('명단을 찾지 못했거나 200명 초과입니다. 표의 첫 행에 학번, 이름, 성별을 표시해 주세요.')
  return out
  }
- function add(x={}){if(x.sid&&Number(x.sid)===Number(x.no))x={...x,no:x.sid}
- const row=document.createElement('div');row.className='rg-row'
- const genders=['남','여','기타','미기록']
- row.innerHTML=fields.map((k,i)=>`<label>${labels[i]}${k==='gender'?`<select required data-col="gender">${x.gender&&!genders.includes(x.gender)?'<option value="">확인 필요</option>':''}${genders.map(g=>`<option ${g===(x.gender||'미기록')?'selected':''}>${g}</option>`).join('')}</select>`:`<input required data-col="${k}" autocomplete="off" maxlength="${k==='name'?60:k==='no'?8:40}" ${k==='no'?'inputmode="numeric" pattern="[0-9]{1,8}"':''} value="${h(x[k]??'')}">`}</label>`).join('')+'<button type="button" class="text-link">행 제외</button>'
+  function add(x={}){if(x.sid&&Number(x.sid)===Number(x.no))x={...x,no:x.sid};x={movement:'재학',...x}
+  const row=document.createElement('div');row.className='rg-row'
+  const genders=['남','여','기타','미기록']
+  const movements=['재학','전입','전출']
+  row.innerHTML=fields.map((k,i)=>`<label>${labels[i]}${k==='gender'?`<select required data-col="gender">${x.gender&&!genders.includes(x.gender)?'<option value="">확인 필요</option>':''}${genders.map(g=>`<option ${g===(x.gender||'미기록')?'selected':''}>${g}</option>`).join('')}</select>`:`<input required data-col="${k}" autocomplete="off" maxlength="${k==='name'?60:k==='no'?8:40}" ${k==='no'?'inputmode="numeric" pattern="[0-9]{1,8}"':''} value="${h(x[k]??'')}">`}</label>`).join('')+`<label>재적 상태<select data-col="movement">${movements.map(v=>`<option value="${v}" ${v===(x.movement||'재학')?'selected':''}>${v}</option>`).join('')}</select></label><button type="button" class="text-link">행 제외</button>`
  const mark=()=>row.classList.toggle('rg-existing',state.directory.some(a=>a.no===Number(row.querySelector('input').value)))
  row.querySelector('input').oninput=mark;mark()
  row.querySelector('button').onclick=()=>{row.remove();count()}
@@ -1098,10 +1099,10 @@ const registration=(()=>{
  function draw(){
  const q=$('search').value.trim().toLowerCase()
  const nums=[...new Set([...state.roster,...records.map(r=>/^\d+\s*번?$/.test(r.student.trim())?parseInt(r.student,10):0).filter(n=>n>0&&n<=99999999)])].sort((a,b)=>a-b)
- const all=nums.map(no=>state.directory.find(x=>x.no===no)||{no})
+  const all=nums.map(no=>({movement:'재학',...(state.directory.find(x=>x.no===no)||{no})}))
  $('count').textContent=state.directory.length+'명 등록 · '+(nums.length-state.directory.length)+'명 정보 미등록'
- const rows=all.filter(x=>[x.no,x.name,x.sid].join(' ').toLowerCase().includes(q))
- $('list').innerHTML=rows.length?'<div class="rg-row rg-labels"><span>학번</span><span>이름</span><span>성별</span><span>관리</span></div>'+rows.map(x=>`<div class="rg-row rg-read">${fields.map((k,i)=>`<span data-label="${labels[i]}">${h(k==='no'&&x.sid&&Number(x.sid)===x.no?x.sid:x[k]||'—')}</span>`).join('')}<button type="button" class="text-link" data-rg="${x.no}">${x.name?'수정':'정보 입력'}</button></div>`).join(''):'<div class="empty">표시할 학생이 없습니다.</div>'
+  const rows=all.filter(x=>[x.no,x.name,x.sid,x.movement].join(' ').toLowerCase().includes(q))
+  $('list').innerHTML=rows.length?'<div class="rg-row rg-labels"><span>학번</span><span>이름</span><span>성별</span><span>재적 상태</span><span>관리</span></div>'+rows.map(x=>`<div class="rg-row rg-read">${fields.map((k,i)=>`<span data-label="${labels[i]}">${h(k==='no'&&x.sid&&Number(x.sid)===x.no?x.sid:x[k]||'—')}</span>`).join('')}<span data-label="재적 상태"><b class="rg-movement ${x.movement==='전입'?'in':x.movement==='전출'?'out':'active'}">${h(x.movement||'재학')}</b></span><button type="button" class="text-link" data-rg="${x.no}">${x.name?'수정':'정보 입력'}</button></div>`).join(''):'<div class="empty">표시할 학생이 없습니다.</div>'
  }
  const discard=()=>!Array.from($('preview').querySelectorAll('input')).some(x=>x.value)||confirm('저장하지 않은 입력을 지우고 계속할까요?')
  $('search').oninput=draw
