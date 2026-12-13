@@ -255,7 +255,7 @@ button.archive-line:hover,button.archive-line:focus-visible{background:#eef6fc;o
 <label>증빙 파일<input id="ev-file" type="file" accept=".pdf,.hwpx,.txt,.csv,.jpg,.jpeg,.png,.webp"></label>
 <p>PDF, HWPX, TXT, CSV, JPG, PNG, WEBP · 파일당 8MB · 사진과 PDF는 학생·문항당 합계 12MB 이내 권장<br>한 학생의 자료만 올려 주세요. 원본은 이 PC에만 암호화 저장됩니다.</p>
 <label>관찰 기록<textarea id="ev-note" rows="4" placeholder="학생이 실제로 보인 행동이나 산출물의 특징을 적으세요."></textarea></label></div>
-<label id="ev-many" hidden>번호와 관찰 내용<textarea id="ev-lines" rows="6" placeholder="1   실험에서 변인을 구분하고 결과를 표로 정리함&#10;2   실험 결과를 그래프로 표현함"></textarea><small>한 줄에 한 명씩 번호와 내용을 탭 또는 공백으로 구분하세요.</small></label>
+<div id="ev-many" hidden><label>번호와 관찰 내용<textarea id="ev-lines" rows="6" placeholder="1   실험에서 변인을 구분하고 결과를 표로 정리함&#10;2   실험 결과를 그래프로 표현함"></textarea><small>한 줄에 한 명씩 번호와 내용을 탭 또는 공백으로 구분하세요.</small></label><label>학생별 증빙 파일<input id="ev-bulk-files" type="file" multiple accept=".pdf,.hwpx,.txt,.csv,.jpg,.jpeg,.png,.webp"></label><small>파일 이름을 학생 번호로 시작해 주세요. 예: 1_실험결과.pdf, 2-관찰표.jpg. 여러 파일을 한꺼번에 선택할 수 있습니다. 파일당 8MB, 전체 합계 9MB까지입니다.</small><div id="ev-bulk-file-list" class="panel-desc" aria-live="polite">선택한 파일이 없습니다.</div></div>
 <button id="ev-upload" class="btn primary">자료 등록</button></form>
 <section class="panel ev-box"><div class="ev-bar"><h2 class="panel-title">등록 자료 <span id="ev-total"></span></h2><select id="ev-scope" aria-label="자료 필터"></select></div><div id="ev-files"></div></section></div>
 <section class="panel ev-box"><div class="ev-bar"><h2 class="panel-title">학급 전체 평어</h2><button class="btn small" id="ev-copy">평어 표 복사</button></div>
@@ -577,7 +577,9 @@ function choose(){
 }
 $('sub').oninput=()=>{$('rub').innerHTML='';$('topic').value='';choose()}
 $('rub').onchange=choose
-$('mode').onchange=()=>{$('one').hidden=$('mode').value==='bulk';$('many').hidden=!$('one').hidden}
+ $('mode').onchange=()=>{$('one').hidden=$('mode').value==='bulk';$('many').hidden=!$('one').hidden;if($('mode').value!=='bulk'){$('bulk-files').value='';$('bulk-file-list').textContent='선택한 파일이 없습니다.'}}
+ const readBase64=file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(Error(file.name+' 파일을 읽지 못했습니다.'));reader.readAsDataURL(file)})
+ $('bulk-files').onchange=()=>{const files=[...$('bulk-files').files];$('bulk-file-list').textContent=files.length?files.map(f=>f.name+' · '+(f.size/1024/1024).toFixed(1)+'MB').join('\n'):'선택한 파일이 없습니다.'}
 $('toggle').onclick=()=>{$('roster').hidden=!$('roster').hidden}
 const groupName=g=>g.subject+' · '+(g.rid?'':'기타 / ')+g.topic
 function draw(){
@@ -634,13 +636,27 @@ $('add').onsubmit=async e=>{
  try{
  if(!state.roster.length)throw Error('먼저 학급 명단을 저장하세요.')
  const obj={subject:$('sub').value.trim(),rid:$('rub').value,topic:$('topic').value.trim()}
- if($('mode').value==='bulk'){
- obj.rows=$('lines').value.trim().split(/\r?\n/).filter(s=>s.trim()).map((line,i)=>{
- const m=line.trim().match(/^(\d+)번?[\s,]+(.+)$/)
- if(!m)throw Error((i+1)+'번째 줄의 학생 번호와 내용을 확인하세요.')
- return {no:Number(m[1]),note:m[2]}
- })
- }else{
+  if($('mode').value==='bulk'){
+  const bulkRows=$('lines').value.trim().split(/\r?\n/).filter(s=>s.trim()).map((line,i)=>{
+  const m=line.trim().match(/^(\d+)번?[\s,]+(.+)$/)
+  if(!m)throw Error((i+1)+'번째 줄의 학생 번호와 내용을 확인하세요.')
+  return {no:Number(m[1]),note:m[2]}
+  })
+  const files=[...$('bulk-files').files];let totalBytes=0
+  if(bulkRows.length+files.length>200)throw Error('한 번에 등록하는 자료는 200건까지 가능합니다.')
+  for(const f of files){
+  const match=f.name.match(/^(\d{1,8})(?:번)?(?:[_\-\s.])/)
+  if(!match)throw Error('파일 이름은 학생 번호로 시작해야 합니다. 예: 12_실험결과.pdf')
+  if(!f.size||f.size>8*1024*1024)throw Error(f.name+' 파일은 8MB 이하로 선택하세요.')
+  totalBytes+=f.size;if(totalBytes>9*1024*1024)throw Error('여러 파일의 전체 용량은 9MB 이하로 선택하세요.')
+  const ext=f.name.split('.').pop().toLowerCase();let note=''
+  if(['txt','csv'].includes(ext))note=await f.text()
+  else if(ext==='hwpx')note=await readHwpx(f)
+  bulkRows.push({no:Number(match[1]),note,file:f.name,bytes:await readBase64(f)})
+  }
+  obj.rows=bulkRows
+  if(!obj.rows.length)throw Error('관찰 내용을 붙여넣거나 학생별 파일을 선택하세요.')
+  }else{
  const f=$('file').files[0],row={no:Number($('student').value),note:$('note').value.trim()}
  if(f){
  if(!f.size||f.size>8*1024*1024)throw Error('8MB 이하의 비어 있지 않은 파일을 선택하세요.')
@@ -651,8 +667,9 @@ $('add').onsubmit=async e=>{
  obj.rows=[row]
  }
  if(state.items.some(x=>x.subject===obj.subject&&x.rid===obj.rid&&(obj.rid||x.topic===obj.topic)&&obj.rows.some(y=>y.no===x.no)&&state.remarks[x.group+':'+x.no])&&!confirm('해당 학생·문항의 기존 평어가 초기화됩니다. 자료를 추가할까요?'))return
- state=await api('/add',obj)
- for(const id of ['note','lines','file'])$(id).value=''
+  state=await api('/add',obj)
+  for(const id of ['note','lines','file','bulk-files'])$(id).value=''
+  $('bulk-file-list').textContent='선택한 파일이 없습니다.'
  $('scope').value='';$('group').value='';draw();message(obj.rows.length+'건을 등록했습니다.')
  }catch(e){message(e.message)}finally{$('upload').disabled=false}
 }

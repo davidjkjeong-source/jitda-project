@@ -73,17 +73,25 @@
  }else if(p==='/api/assessment/add'){
  const subject=clean(b.subject),topic=clean(b.topic),r=d.rubrics.find(x=>x.id===b.rid)
  check(subject&&subject.length<=100&&(b.rid?r&&r.subject===subject:topic&&topic.length<=120),'교과와 평가 항목을 확인하세요.')
- check(Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=200)
- const rows=b.rows.map(x=>{
- const no=Number(x.no),note=clean(x.note),file=clean(x.file)
- check(a.roster.includes(no),'명단에 없는 학생 번호입니다. '+no)
- check(note.length<=60000&&(note||file),'자료 또는 관찰 내용을 입력하세요. 텍스트는 6만 자까지 가능합니다.')
- if(file)check(b.rows.length===1&&file.length<260&&/\.(pdf|hwpx|txt|jpg|jpeg|png|webp|csv)$/i.test(file)&&typeof b.bytes==='string'&&b.bytes.length<=11200000&&/^[a-zA-Z0-9+/]+=*$/.test(b.bytes),'파일 형식과 크기를 확인하세요.')
- const group=r?r.id:(a.items.find(y=>!y.rid&&y.subject===subject&&y.topic===topic)?.group||'other-'+c.createHash('sha256').update(JSON.stringify([subject,topic])).digest('hex'))
- return {id:c.randomUUID(),subject,rid:r?.id||'',topic:r?.title||topic,group,no,note,file,date:new Date().toISOString()}
- })
- for(const x of rows){
- if(x.file)put('asset-'+x.id,b.bytes)
+  check(Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=200)
+  let batchBytes=0
+  const rows=b.rows.map(x=>{
+  const no=Number(x.no),note=clean(x.note),file=clean(x.file)
+  check(a.roster.includes(no),'명단에 없는 학생 번호입니다. '+no)
+  check(note.length<=60000&&(note||file),'자료 또는 관찰 내용을 입력하세요. 텍스트는 6만 자까지 가능합니다.')
+  let bytes=''
+  if(file){
+  bytes=clean(x.bytes)||clean(b.bytes)
+  check(file.length<260&&/\.(pdf|hwpx|txt|jpg|jpeg|png|webp|csv)$/i.test(file)&&typeof bytes==='string'&&bytes.length<=11200000&&/^[a-zA-Z0-9+/]+=*$/.test(bytes),'파일 형식과 크기를 확인하세요.')
+  batchBytes+=bytes.length
+  check(batchBytes<=14000000,'한 번의 일괄 등록 파일은 총 10MB 이하로 선택하세요.')
+  }
+  const group=r?r.id:(a.items.find(y=>!y.rid&&y.subject===subject&&y.topic===topic)?.group||'other-'+c.createHash('sha256').update(JSON.stringify([subject,topic])).digest('hex'))
+  return {id:c.randomUUID(),subject,rid:r?.id||'',topic:r?.title||topic,group,no,note,file,bytes,date:new Date().toISOString()}
+  })
+  for(const x of rows){
+  if(x.file)put('asset-'+x.id,x.bytes)
+  delete x.bytes
  delete a.remarks[x.group+':'+x.no]
  a.items.unshift(x)
  }
