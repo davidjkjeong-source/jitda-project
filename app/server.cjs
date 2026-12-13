@@ -1,6 +1,14 @@
 const http=require('node:http'),fs=require('node:fs'),c=require('node:crypto'),{DatabaseSync}=require('node:sqlite')
 process.chdir(__dirname)
-const dir=process.env.TEST_DIR||'.data', port=Number(process.env.PORT||3152),host='127.0.0.1:'+port,url='http://'+host
+const dir=process.env.TEST_DIR||'.data',port=Number(process.env.PORT||3152),localOrigin=`http://127.0.0.1:${port}`,configuredOrigin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:null,url=configuredOrigin||localOrigin,host=new URL(url).host,bindHost=process.env.BIND_HOST||'127.0.0.1'
+function requestOrigin(req){
+ const requestHost=String(req.headers.host||'').toLowerCase()
+ if(configuredOrigin)return requestHost===new URL(configuredOrigin).host?configuredOrigin:null
+ if(requestHost===`127.0.0.1:${port}`||requestHost===`localhost:${port}`)return `http://${requestHost}`
+ const protocol=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim().toLowerCase()
+ if(protocol==='https'&&/^[a-z0-9.-]+\.jitda\.io(?::\d+)?$/.test(requestHost))return `https://${requestHost}`
+ return null
+}
 fs.mkdirSync(dir,{recursive:true})
 const file=dir+'/records.sqlite',keyfile=dir+'/data-encryption.key'
 if(!fs.existsSync(file)&&!fs.existsSync(keyfile))fs.writeFileSync(keyfile,c.randomBytes(32),{flag:'wx'})
@@ -50,10 +58,10 @@ function make(type,x){
  if(type==='records')row.status=row.status==='pending'?'pending':'done'
  return row
 }
-const env=process.env,callback=url+'/auth/google/callback'
+const env=process.env,localCallback=localOrigin+'/auth/google/callback'
 if(process.argv[2]==='--import-google'){
  const web=JSON.parse(fs.readFileSync(process.argv[3],'utf8').replace(/^\uFEFF/,'')).web
- check(web.redirect_uris.includes(callback)&&web.client_id.endsWith('.apps.googleusercontent.com')&&web.client_secret)
+ check(web.redirect_uris.includes(localCallback)&&web.client_id.endsWith('.apps.googleusercontent.com')&&web.client_secret)
  check(!get('drive')&&!get('oauth'))
  put('oauth',{id:web.client_id,secret:web.client_secret})
  db.close();process.exit(0)
@@ -224,8 +232,9 @@ http.createServer(async(req,res)=>{
  function send(obj,status=200){res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))}
  function redirect(to){res.writeHead(303,{Location:to});res.end()}
  try{
- check(req.headers.host===host&&(!req.headers.origin||req.headers.origin===url),'접근할 수 없습니다.',403)
- const u=new URL(req.url,url),p=u.pathname,m=req.method,post=m==='POST'
+ const origin=requestOrigin(req)
+ check(origin&&(!req.headers.origin||req.headers.origin===origin),'접근할 수 없습니다.',403)
+ const callback=origin+'/auth/google/callback',u=new URL(req.url,origin),p=u.pathname,m=req.method,post=m==='POST'
  const sid=req.headers.cookie?.match(/(?:^|; *)learn=([a-f0-9]+)/)?.[1]
  for(const [id,s] of sessions)if(s.until<Date.now())sessions.delete(id)
  const session=sessions.get(sid)
@@ -239,7 +248,7 @@ http.createServer(async(req,res)=>{
  sessions.delete(sid)
  const id=c.randomBytes(32).toString('hex')
  sessions.set(id,{uid,page:c.randomUUID(),until:Date.now()+3600000})
- res.setHeader('Set-Cookie','learn='+id+'; Path=/; HttpOnly; SameSite=Lax')
+  res.setHeader('Set-Cookie','learn='+id+'; Path=/; HttpOnly; SameSite=Lax'+(origin.startsWith('https:')?'; Secure':''))
  return send({redirect:'/'})
  }
  if(m==='GET'&&p==='/'){
@@ -259,8 +268,8 @@ http.createServer(async(req,res)=>{
  check(['gemini','openai'].includes(provider))
  const apiKey=get(provider)||(provider==='gemini'?env.GEMINI_API_KEY:env.OPENAI_API_KEY)
  check(apiKey,'녹음 파일 자동 전사에서 API 키를 등록하세요.')
- check(req.headers.origin===url,'요청을 확인해 주세요.')
- const form=await new Request(url,{method:'POST',headers:req.headers,body:req,duplex:'half'}).formData()
+  check(req.headers.origin===origin,'요청을 확인해 주세요.')
+  const form=await new Request(origin,{method:'POST',headers:req.headers,body:req,duplex:'half'}).formData()
  const audio=form.get('audio')
  check(audio?.size,'녹음 파일이 필요합니다.')
  if(provider==='gemini'){
@@ -299,7 +308,7 @@ http.createServer(async(req,res)=>{
  if(size)b=JSON.parse(Buffer.concat(chunks))
  }
  if(post&&p==='/api/signup'){
- check(req.headers.origin===url&&!account,'로그아웃 후 신청하세요.',403)
+  check(req.headers.origin===origin&&!account,'로그아웃 후 신청하세요.',403)
  check(!auth.first,'관리자가 최초 비밀번호를 설정한 후 신청할 수 있습니다.',403)
  userStore.manage({...b,action:'create'},m,true)
  return send({ok:true})
@@ -314,7 +323,7 @@ http.createServer(async(req,res)=>{
  check(!account.first,'비밀번호를 변경하세요.',403)
  if(p==='/api/accounts'){
  check(admin,'관리자만 이용할 수 있습니다.',403)
- check(m==='GET'||req.headers.origin===url,'접근할 수 없습니다.',403)
+  check(m==='GET'||req.headers.origin===origin,'접근할 수 없습니다.',403)
  return send(userStore.manage(b,m))
  }
  if(!admin&&(p.startsWith('/api/drive/')||p.startsWith('/auth/google')||p==='/api/migrate-local-data'))check(false,'관리자만 이용할 수 있습니다.',403)
@@ -323,7 +332,7 @@ http.createServer(async(req,res)=>{
  const list=d.attendance??=[]
  const result=()=>({entries:list,roster:d.assessment?.roster||[]})
  if(m==='GET')return send(result())
- check(post&&req.headers.origin===url,'접근할 수 없습니다.',403)
+  check(post&&req.headers.origin===origin,'접근할 수 없습니다.',403)
  const {date,kind,id,version}=b,student=String(Number(b.student)),time=String(b.time||''),note=String(b.note||'').trim()
  check(/^\d{1,8}$/.test(String(b.student))&&Number(student)>0,'학번을 확인하세요.')
  check(typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date,'날짜를 확인하세요.')
@@ -344,9 +353,9 @@ http.createServer(async(req,res)=>{
  save(d);return send(result())
  }
 
- if(post&&p==='/api/report'){check(req.headers.origin===url);return await require('./reports.cjs')({b,check,res})}
+  if(post&&p==='/api/report'){check(req.headers.origin===origin);return await require('./reports.cjs')({b,check,res})}
  if(post&&p==='/api/title'){
- check(req.headers.origin===url,'접근할 수 없습니다.',403)
+  check(req.headers.origin===origin,'접근할 수 없습니다.',403)
  check(['gemini','openai'].includes(b.provider)&&typeof b.text==='string'&&b.text.trim())
  const gem=b.provider==='gemini'
  const key=gem?(get('gemini')||env.GEMINI_API_KEY):(get('openai')||env.OPENAI_API_KEY)
@@ -382,16 +391,16 @@ http.createServer(async(req,res)=>{
  res.setHeader('Content-Type','text/javascript; charset=utf-8')
  return res.end(fs.readFileSync(p.slice(1)))
  }
- if(p.startsWith('/api/assessment')){check(m==='GET'||req.headers.origin===url);return await require('./assessment.cjs')({p,m,b,get,put,data,save,check,send,request,env,exists,remove,c})}
+  if(p.startsWith('/api/assessment')){check(m==='GET'||req.headers.origin===origin);return await require('./assessment.cjs')({p,m,b,get,put,data,save,check,send,request,env,exists,remove,c})}
  if(p==='/api/gemini-key'){
- check(req.headers.origin===url,'접근할 수 없습니다.',403)
+  check(req.headers.origin===origin,'접근할 수 없습니다.',403)
  if(m==='DELETE'){remove('gemini');return send({})}
  check(post&&typeof b.key==='string'&&/^[A-Za-z0-9._-]{20,500}$/.test(b.key)&&!b.key.startsWith('sk-'),'Google AI Studio에서 발급한 Gemini 키를 입력하세요.')
  put('gemini',b.key)
  return send({saved:true})
  }
  if(p==='/api/audio-key'){
- check(req.headers.origin===url,'접근할 수 없습니다.',403)
+  check(req.headers.origin===origin,'접근할 수 없습니다.',403)
  if(m==='DELETE'){remove('openai');return send({})}
  check(post&&typeof b.key==='string'&&/^sk-[A-Za-z0-9_-]{16,500}$/.test(b.key),'OpenAI API 키 전체를 입력하세요.')
  put('openai',b.key)
@@ -443,7 +452,7 @@ http.createServer(async(req,res)=>{
  check(t==='records'&&m==='PATCH'&&['pending','done'].includes(b.status))
  d[t][i].status=b.status;save(d);send({record:d[t][i]})
  }catch(e){send({error:e.codeNumber?e.message:'요청 처리에 실패했습니다.'},e.codeNumber||500)}
-}).listen(port,'127.0.0.1',()=>{console.log(url);if(process.argv.includes('--open'))require('child_process').spawn('explorer.exe',[url])})
+ }).listen(port,bindHost,()=>{console.log(configuredOrigin||localOrigin);if(process.argv.includes('--open'))require('child_process').spawn('explorer.exe',[configuredOrigin||localOrigin])})
 
 
 
