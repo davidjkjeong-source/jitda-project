@@ -230,7 +230,7 @@ function renderUserPage(name,user,session){
 
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
- res.setHeader('X-Frame-Options','DENY')
+ // The Jitda preview renders this app in a same-origin iframe; DENY blocks the preview itself.
  res.setHeader('Referrer-Policy','no-referrer')
  function send(obj,status=200){res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))}
  function redirect(to){res.writeHead(303,{Location:to});res.end()}
