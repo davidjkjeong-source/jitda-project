@@ -1,9 +1,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),c=require('node:crypto'),{DatabaseSync}=require('node:sqlite')
 process.chdir(__dirname)
-const production=process.env.NODE_ENV==='production',port=Number(process.env.PORT||3152),dataPath=process.env.DATA_DIR||process.env.TEST_DIR||'.data',dir=path.isAbsolute(dataPath)?dataPath:path.resolve(__dirname,dataPath),localOrigin=`http://127.0.0.1:${port}`,configuredUrl=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN):null,configuredOrigin=configuredUrl?.origin||null,url=configuredOrigin||localOrigin,host=new URL(url).host,bindHost=process.env.BIND_HOST||(production?'0.0.0.0':'127.0.0.1')
+const production=process.env.NODE_ENV==='production',port=Number(process.env.PORT||(production?3000:3152)),dataPath=process.env.DATA_DIR||process.env.TEST_DIR||'.data',dir=path.isAbsolute(dataPath)?dataPath:path.resolve(__dirname,dataPath),localOrigin=`http://127.0.0.1:${port}`,configuredUrl=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN):null,configuredOrigin=configuredUrl?.origin||null,url=configuredOrigin||localOrigin,host=new URL(url).host,bindHost=process.env.BIND_HOST||(production?'0.0.0.0':'127.0.0.1')
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('PORT는 1~65535 사이의 정수여야 합니다.')
 if(production){
- if(!configuredUrl||configuredUrl.protocol!=='https:'||configuredUrl.pathname!=='/'||configuredUrl.search||configuredUrl.hash)throw Error('운영 환경에서는 루트 주소 형식의 HTTPS PUBLIC_ORIGIN이 필요합니다.')
+ if(!configuredUrl||configuredUrl.protocol!=='https:'||configuredUrl.pathname!=='/'||configuredUrl.search||configuredUrl.hash||configuredUrl.username||configuredUrl.password)throw Error('운영 환경에서는 루트 주소 형식의 HTTPS PUBLIC_ORIGIN이 필요합니다.')
  if(!process.env.DATA_DIR||!path.isAbsolute(process.env.DATA_DIR))throw Error('운영 환경에서는 영구 저장소의 절대 경로 DATA_DIR을 지정하세요.')
  if(!['0.0.0.0','::'].includes(bindHost))throw Error('운영 환경에서는 BIND_HOST를 0.0.0.0 또는 ::로 설정하세요.')
  process.umask(0o077)
@@ -12,7 +12,12 @@ function requestOrigin(req){
  const requestHost=String(req.headers.host||'').toLowerCase()
  const forwardedHost=String(req.headers['x-forwarded-host']||'').split(',')[0].trim().toLowerCase()
  const forwardedProto=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim().toLowerCase()
- if(configuredOrigin)return requestHost===new URL(configuredOrigin).host||forwardedHost===new URL(configuredOrigin).host?configuredOrigin:null
+ if(configuredOrigin){
+  const expectedHost=new URL(configuredOrigin).host
+  const direct=requestHost===expectedHost&&(!forwardedProto||forwardedProto==='https')
+  const forwarded=forwardedHost===expectedHost&&forwardedProto==='https'
+  return direct||forwarded?configuredOrigin:null
+ }
  if(forwardedProto==='https'&&/^[a-z0-9.-]+\.jitda\.io(?::\d+)?$/.test(forwardedHost))return `https://${forwardedHost}`
  if(requestHost===`127.0.0.1:${port}`||requestHost===`localhost:${port}`)return `http://${requestHost}`
  const protocol=forwardedProto||String(req.headers['x-forwarded-proto']||'').trim().toLowerCase()
@@ -249,6 +254,7 @@ function renderUserPage(name,user,session){
 const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  // The Jitda preview renders this app in a same-origin iframe; DENY blocks the preview itself.
+ res.setHeader('X-Frame-Options','SAMEORIGIN')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
  res.setHeader('Permissions-Policy','camera=(), geolocation=()')
