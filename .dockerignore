@@ -1,0 +1,14 @@
+.git
+.data
+app/.data
+node_modules
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.key
+client_secret*.json
+credentials.json
+token.json
+source-code.zip

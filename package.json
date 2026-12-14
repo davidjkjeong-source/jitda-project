@@ -4,9 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node app/server.cjs",
-    "dev": "node app/server.cjs",
-    "legacy:start": "node --env-file=.env server.js"
+    "start": "node --env-file-if-exists=.env app/server.cjs",
+    "dev": "node --env-file-if-exists=.env app/server.cjs"
+  },
+  "engines": {
+    "node": "24.x"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

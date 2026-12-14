@@ -1,6 +1,13 @@
-const http=require('node:http'),fs=require('node:fs'),c=require('node:crypto'),{DatabaseSync}=require('node:sqlite')
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),c=require('node:crypto'),{DatabaseSync}=require('node:sqlite')
 process.chdir(__dirname)
-const dir=process.env.TEST_DIR||'.data',port=Number(process.env.PORT||3152),localOrigin=`http://127.0.0.1:${port}`,configuredOrigin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:null,url=configuredOrigin||localOrigin,host=new URL(url).host,bindHost=process.env.BIND_HOST||'127.0.0.1'
+const production=process.env.NODE_ENV==='production',port=Number(process.env.PORT||3152),dataPath=process.env.DATA_DIR||process.env.TEST_DIR||'.data',dir=path.isAbsolute(dataPath)?dataPath:path.resolve(__dirname,dataPath),localOrigin=`http://127.0.0.1:${port}`,configuredUrl=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN):null,configuredOrigin=configuredUrl?.origin||null,url=configuredOrigin||localOrigin,host=new URL(url).host,bindHost=process.env.BIND_HOST||(production?'0.0.0.0':'127.0.0.1')
+if(!Number.isInteger(port)||port<1||port>65535)throw Error('PORT는 1~65535 사이의 정수여야 합니다.')
+if(production){
+ if(!configuredUrl||configuredUrl.protocol!=='https:'||configuredUrl.pathname!=='/'||configuredUrl.search||configuredUrl.hash)throw Error('운영 환경에서는 루트 주소 형식의 HTTPS PUBLIC_ORIGIN이 필요합니다.')
+ if(!process.env.DATA_DIR||!path.isAbsolute(process.env.DATA_DIR))throw Error('운영 환경에서는 영구 저장소의 절대 경로 DATA_DIR을 지정하세요.')
+ if(!['0.0.0.0','::'].includes(bindHost))throw Error('운영 환경에서는 BIND_HOST를 0.0.0.0 또는 ::로 설정하세요.')
+ process.umask(0o077)
+}
 function requestOrigin(req){
  const requestHost=String(req.headers.host||'').toLowerCase()
  const forwardedHost=String(req.headers['x-forwarded-host']||'').split(',')[0].trim().toLowerCase()
@@ -12,10 +19,14 @@ function requestOrigin(req){
  if(protocol==='https'&&/^[a-z0-9.-]+\.jitda\.io(?::\d+)?$/.test(requestHost))return `https://${requestHost}`
  return null
 }
-fs.mkdirSync(dir,{recursive:true})
+fs.mkdirSync(dir,{recursive:true,mode:0o700})
+if(process.platform!=='win32')fs.chmodSync(dir,0o700)
 const file=dir+'/records.sqlite',keyfile=dir+'/data-encryption.key'
-if(!fs.existsSync(file)&&!fs.existsSync(keyfile))fs.writeFileSync(keyfile,c.randomBytes(32),{flag:'wx'})
+if(!fs.existsSync(file)&&!fs.existsSync(keyfile))fs.writeFileSync(keyfile,c.randomBytes(32),{flag:'wx',mode:0o600})
+if(fs.existsSync(file)&&!fs.existsSync(keyfile))throw Error('데이터베이스는 있지만 암호화 키가 없습니다. 빈 저장소를 만들지 않고 시작을 중단합니다.')
+if(process.platform!=='win32'&&fs.existsSync(keyfile))fs.chmodSync(keyfile,0o600)
 const key=fs.readFileSync(keyfile),db=new DatabaseSync(file)
+if(process.platform!=='win32'&&fs.existsSync(file))fs.chmodSync(file,0o600)
 db.exec('CREATE TABLE IF NOT EXISTS store(k TEXT PRIMARY KEY,v TEXT)')
 function seal(obj,k=key){
  const iv=c.randomBytes(12),a=c.createCipheriv('aes-256-gcm',k,iv)
@@ -35,7 +46,14 @@ function password(s,first=false){
  const next={salt,hash:hash(s,salt).toString('hex'),first}
  put('auth',next);auth=next
 }
-if(!auth)password('1234',true)
+const initialAdminPassword=process.env.ADMIN_INITIAL_PASSWORD
+if(!auth){
+ if(production&&(!initialAdminPassword||initialAdminPassword.trim().length<12||initialAdminPassword.length>256))throw Error('새 저장소의 첫 시작에는 12자 이상 ADMIN_INITIAL_PASSWORD가 필요합니다.')
+ password(production?initialAdminPassword:'1234',true)
+}else if(production&&auth.first){
+ if(!initialAdminPassword||initialAdminPassword.trim().length<12||initialAdminPassword.length>256)throw Error('첫 관리자 비밀번호를 설정해야 합니다. ADMIN_INITIAL_PASSWORD에 12자 이상의 임시 비밀번호를 설정하세요.')
+ password(initialAdminPassword,true)
+}
 const data=()=>get('data')||{records:[],rubrics:[]}
 function check(ok,msg='입력 내용을 확인해 주세요.',code=400){if(!ok)throw Object.assign(new Error(msg),{codeNumber:code})}
 function numberCases(d){
@@ -61,7 +79,7 @@ function make(type,x){
  if(type==='records')row.status=row.status==='pending'?'pending':'done'
  return row
 }
-const env=process.env,localCallback=localOrigin+'/auth/google/callback'
+const env=process.env,localCallback=(configuredOrigin||localOrigin)+'/auth/google/callback'
 if(process.argv[2]==='--import-google'){
  const web=JSON.parse(fs.readFileSync(process.argv[3],'utf8').replace(/^\uFEFF/,'')).web
  check(web.redirect_uris.includes(localCallback)&&web.client_id.endsWith('.apps.googleusercontent.com')&&web.client_secret)
@@ -228,12 +246,16 @@ function renderUserPage(name,user,session){
  return html.replace('ACCOUNT_LABEL',label).replace('<head>','<head><script>const accountIsAdmin='+admin+';const currentPageId="'+session.page+'";const baseFetch=window.fetch.bind(window);window.fetch=(url,opts={})=>{if(typeof url==="string"&&url.startsWith("/api/")){const headers=new Headers(opts.headers);headers.set("X-Workspace",currentPageId);return baseFetch(url,{...opts,headers}).then(r=>{if(r.status===401)location.replace("/");return r})}return baseFetch(url,opts)};const verifyAccount=()=>{if(!document.hidden)fetch("/api/session").catch(()=>{})};document.addEventListener("visibilitychange",verifyAccount);window.addEventListener("pageshow",e=>{if(e.persisted)verifyAccount()});setInterval(verifyAccount,30000)</script>')
 }
 
-http.createServer(async(req,res)=>{
+const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  // The Jitda preview renders this app in a same-origin iframe; DENY blocks the preview itself.
+ res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('Permissions-Policy','camera=(), geolocation=()')
+ if(production)res.setHeader('Strict-Transport-Security','max-age=31536000')
  function send(obj,status=200){res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))}
  function redirect(to){res.writeHead(303,{Location:to});res.end()}
+ if(req.method==='GET'&&req.url?.split('?')[0]==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end('ok')}
  try{
  const origin=requestOrigin(req)
  check(origin&&(!req.headers.origin||req.headers.origin===origin),'접근할 수 없습니다.',403)
@@ -455,7 +477,12 @@ http.createServer(async(req,res)=>{
  check(t==='records'&&m==='PATCH'&&['pending','done'].includes(b.status))
  d[t][i].status=b.status;save(d);send({record:d[t][i]})
  }catch(e){send({error:e.codeNumber?e.message:'요청 처리에 실패했습니다.'},e.codeNumber||500)}
- }).listen(port,bindHost,()=>{console.log(configuredOrigin||localOrigin);if(process.argv.includes('--open'))require('child_process').spawn('explorer.exe',[configuredOrigin||localOrigin])})
+ })
+server.listen(port,bindHost,()=>{console.log(configuredOrigin||localOrigin);if(process.argv.includes('--open'))require('child_process').spawn('explorer.exe',[configuredOrigin||localOrigin])})
+let shuttingDown=false
+function shutdown(){if(shuttingDown)return;shuttingDown=true;server.close(()=>{try{db.close()}finally{process.exit(0)}});setTimeout(()=>process.exit(1),10000).unref()}
+process.on('SIGTERM',shutdown)
+process.on('SIGINT',shutdown)
 
 
 
