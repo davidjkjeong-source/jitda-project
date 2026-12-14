@@ -335,7 +335,14 @@ const server=http.createServer(async(req,res)=>{
  if(post||m==='PATCH'){
  check(req.headers['content-type']?.startsWith('application/json'))
  let chunks=[],size=0
- for await(const part of req){size+=part.length;check(size<16000000);chunks.push(part)}
+ const oversizedMessage=p==='/api/assessment/add'
+  ?'파일과 관찰 내용의 전체 용량이 너무 큽니다. 자료를 나누어 등록하세요.'
+  :'요청 용량이 너무 큽니다.'
+ for await(const part of req){
+  size+=part.length
+  check(size<16000000,oversizedMessage,413)
+  chunks.push(part)
+ }
  if(size)b=JSON.parse(Buffer.concat(chunks))
  }
  if(post&&p==='/api/signup'){
@@ -484,7 +491,18 @@ const server=http.createServer(async(req,res)=>{
  d[t][i].status=b.status;save(d);send({record:d[t][i]})
  }catch(e){send({error:e.codeNumber?e.message:'요청 처리에 실패했습니다.'},e.codeNumber||500)}
  })
-server.listen(port,bindHost,()=>{console.log(configuredOrigin||localOrigin);if(process.argv.includes('--open'))require('child_process').spawn('explorer.exe',[configuredOrigin||localOrigin])})
+ server.listen(port,bindHost,()=>{
+  console.log(url)
+  if(process.argv.includes('--open')){
+   require('node:child_process').spawn('explorer.exe',[url]).on('error',()=>{
+    console.error('브라우저를 열 수 없습니다. 주소창에 다음 주소를 입력하세요. '+url)
+   })
+  }
+ }).on('error',error=>{
+  if(error.code!=='EADDRINUSE'||!process.argv.includes('--open'))throw error
+  console.error('이미 사용 중인 로컬 포트입니다. '+port)
+  process.exitCode=98
+ })
 let shuttingDown=false
 function shutdown(){if(shuttingDown)return;shuttingDown=true;server.close(()=>{try{db.close()}finally{process.exit(0)}});setTimeout(()=>process.exit(1),10000).unref()}
 process.on('SIGTERM',shutdown)

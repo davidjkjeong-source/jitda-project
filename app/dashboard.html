@@ -666,6 +666,9 @@ $('add').onsubmit=async e=>{
  }
  obj.rows=[row]
  }
+ if(new TextEncoder().encode(JSON.stringify(obj)).length>=16000000){
+  throw Error('파일과 관찰 내용의 전체 용량이 너무 큽니다. 자료를 나누어 등록하세요.')
+ }
  if(state.items.some(x=>x.subject===obj.subject&&x.rid===obj.rid&&(obj.rid||x.topic===obj.topic)&&obj.rows.some(y=>y.no===x.no)&&state.remarks[x.group+':'+x.no])&&!confirm('해당 학생·문항의 기존 평어가 초기화됩니다. 자료를 추가할까요?'))return
   state=await api('/add',obj)
   for(const id of ['note','lines','file','bulk-files'])$(id).value=''
