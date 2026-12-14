@@ -254,7 +254,7 @@ function renderUserPage(name,user,session){
 const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  // The Jitda preview renders this app in a same-origin iframe; DENY blocks the preview itself.
- res.setHeader('X-Frame-Options','SAMEORIGIN')
+ // The Jitda preview is embedded by its own preview host; do not send X-Frame-Options here.
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
  res.setHeader('Permissions-Policy','camera=(), geolocation=()')
